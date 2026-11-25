@@ -17,72 +17,50 @@ function cerrarModalCarrito() {
 	}
 }
 
-if (btnAbrirCarrito && modalCarrito) {
-	btnAbrirCarrito.addEventListener('click', abrirModalCarrito)
-}
-
-if (btnCerrarCarrito && modalCarrito) {
-	btnCerrarCarrito.addEventListener('click', cerrarModalCarrito)
-}
-
-// Cerrar si haces clic fuera de la caja del modal
+btnAbrirCarrito?.addEventListener('click', abrirModalCarrito)
+btnCerrarCarrito?.addEventListener('click', cerrarModalCarrito)
 modalCarrito?.addEventListener('click', e => {
-	if (e.target === modalCarrito) {
-		cerrarModalCarrito()
-	}
+	if (e.target === modalCarrito) cerrarModalCarrito()
 })
 
-// Función que se llama al pulsar "COMPRAR" en la tienda
-function agregarAlCarrito(card, abrirModal = true) {
-	if (!card) return
-
-	const precioFinal = parseFloat(card.discountedPrice ?? card.price ?? card.basePrice ?? 0)
-	const existente = cart.find(item => item.id === card.id)
-
-	if (existente) {
-		existente.cantidad += 1
-	} else {
-		cart.push({
-			id: card.id,
-			name: card.name,
-			image: card.image,
-			rarity: card.rarity || 'Common',
-			type: card.type || 'Incoloro',
-			basePrice: parseFloat(card.basePrice || precioFinal),
-			price: precioFinal,
-			cantidad: 1,
+// Sincroniza cualquier acción del carrito con $_SESSION['carrito'] en PHP
+async function sincronizarCarritoPHP(payload = {accion: 'obtener'}) {
+	try {
+		const res = await fetch('carrito.php', {
+			method: 'POST',
+			headers: {'Content-Type': 'application/json'},
+			body: JSON.stringify(payload),
 		})
-	}
-
-	actualizarContadorCarrito()
-	if (abrirModal) {
-		abrirModalCarrito()
+		const data = await res.json()
+		if (data.status === 'ok') {
+			cart = data.carrito
+			actualizarContadorCarrito()
+			renderCart()
+		}
+	} catch (error) {
+		console.error('Error sincronizando carrito con PHP:', error)
 	}
 }
 
-function cambiarCantidadCarrito(index, delta) {
-	if (!cart[index]) return
-	cart[index].cantidad += delta
-
-	if (cart[index].cantidad <= 0) {
-		cart.splice(index, 1)
-	}
-
-	actualizarContadorCarrito()
-	renderCart()
+async function agregarAlCarrito(carta, abrirModal = true) {
+	if (!carta) return
+	await sincronizarCarritoPHP({accion: 'agregar', carta: carta})
+	if (abrirModal) abrirModalCarrito()
 }
 
-function eliminarDelCarrito(index) {
-	cart.splice(index, 1)
-	actualizarContadorCarrito()
-	renderCart()
+async function cambiarCantidadCarrito(cartaId, delta) {
+	await sincronizarCarritoPHP({accion: 'cantidad', id: cartaId, delta: delta})
+}
+
+async function eliminarDelCarrito(cartaId) {
+	await sincronizarCarritoPHP({accion: 'eliminar', id: cartaId})
 }
 
 function actualizarContadorCarrito() {
 	const countEl = document.getElementById('cart-count')
 	if (countEl) {
-		const totalUnidades = cart.reduce((sum, item) => sum + item.cantidad, 0)
-		countEl.textContent = totalUnidades
+		const totalItems = cart.reduce((sum, item) => sum + item.cantidad, 0)
+		countEl.textContent = totalItems
 	}
 }
 
@@ -101,7 +79,7 @@ function renderCart() {
 
 	let total = 0
 
-	cart.forEach((item, index) => {
+	cart.forEach(item => {
 		const subtotal = item.price * item.cantidad
 		total += subtotal
 
@@ -118,16 +96,16 @@ function renderCart() {
 			</div>
 
 			<div style="display: flex; align-items: center; gap: 6px;">
-				<button type="button" onclick="cambiarCantidadCarrito(${index}, -1)" style="width: 26px; height: 26px; border-radius: 6px; border: none; background: #333; color: white; cursor: pointer; font-weight: bold;">-</button>
+				<button type="button" onclick="cambiarCantidadCarrito('${item.id}', -1)" style="width: 26px; height: 26px; border-radius: 6px; border: none; background: #333; color: white; cursor: pointer; font-weight: bold;">-</button>
 				<span style="min-width: 20px; text-align: center; font-weight: bold;">${item.cantidad}</span>
-				<button type="button" onclick="cambiarCantidadCarrito(${index}, 1)" style="width: 26px; height: 26px; border-radius: 6px; border: none; background: #333; color: white; cursor: pointer; font-weight: bold;">+</button>
+				<button type="button" onclick="cambiarCantidadCarrito('${item.id}', 1)" style="width: 26px; height: 26px; border-radius: 6px; border: none; background: #333; color: white; cursor: pointer; font-weight: bold;">+</button>
 			</div>
 
 			<div style="min-width: 65px; text-align: right; font-weight: bold; color: #fff;">
 				$${subtotal.toFixed(2)}
 			</div>
 
-			<button type="button" onclick="eliminarDelCarrito(${index})" style="background: none; border: none; color: #e74c3c; font-size: 1.2rem; cursor: pointer;" title="Quitar">&times;</button>
+			<button type="button" onclick="eliminarDelCarrito('${item.id}')" style="background: none; border: none; color: #e74c3c; font-size: 1.2rem; cursor: pointer;" title="Quitar">&times;</button>
 		`
 
 		container.appendChild(row)
@@ -142,27 +120,13 @@ async function comprarCarrito() {
 		return
 	}
 
-	const total = cart.reduce((sum, item) => sum + item.price * item.cantidad, 0)
-
-	if (player.money < total) {
-		alert('No tienes suficiente saldo en la cartera.')
-		return
-	}
-
 	try {
-		const res = await fetch('comprar_carrito.php', {
-			method: 'POST',
-			headers: {'Content-Type': 'application/json'},
-			body: JSON.stringify({items: cart}),
-		})
-
+		const res = await fetch('inventario.php', {method: 'POST'})
 		const data = await res.json()
 
 		if (data.status === 'ok') {
-			// 1. Actualizamos el dinero del jugador
 			player.money = parseFloat(data.nuevoSaldo)
 
-			// 2. Añadimos cada unidad al inventario del jugador (sube el valor de Inventario)
 			cart.forEach(item => {
 				for (let i = 0; i < item.cantidad; i++) {
 					player.inventory.push({
@@ -176,7 +140,6 @@ async function comprarCarrito() {
 				}
 			})
 
-			// 3. Limpiamos carrito y actualizamos pantalla y colección
 			cart = []
 			actualizarContadorCarrito()
 			renderCart()
@@ -197,9 +160,12 @@ async function comprarCarrito() {
 }
 
 document.getElementById('btn-clear-cart')?.addEventListener('click', () => {
-	cart = []
-	actualizarContadorCarrito()
-	renderCart()
+	sincronizarCarritoPHP({accion: 'vaciar'})
 })
 
 document.getElementById('btn-checkout-cart')?.addEventListener('click', comprarCarrito)
+
+// Al cargar la página, recuperamos lo que hubiera en $_SESSION['carrito']
+document.addEventListener('DOMContentLoaded', () => {
+	sincronizarCarritoPHP({accion: 'obtener'})
+})

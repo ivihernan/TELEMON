@@ -5,7 +5,7 @@ const initialMoney = initialMoneyEl ? parseFloat(initialMoneyEl.textContent.repl
 
 let player = {
 	money: initialMoney,
-	inventory: typeof INITIAL_INVENTORY !== 'undefined' ? INITIAL_INVENTORY : [],
+	inventory: Array.isArray(INITIAL_INVENTORY) ? INITIAL_INVENTORY : [],
 }
 
 let allSetsData = []

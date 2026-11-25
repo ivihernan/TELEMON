@@ -165,6 +165,14 @@ function renderDailyShop() {
 }
 
 function buyDailyCard(item) {
+	//Tengo que cambiar el codigo para que cuando compre aparezca en el carrito y no lo compremos directamente
+
+	const cartaCarrito = {
+		...item.cardData,
+		discountedPrice: item.finalPrice,
+	}
+
+	agregarAlCarrito(cartaCarrito, true)
 	// if (player.money < item.finalPrice) {
 	// 	alert('No puedes comprar esta carta, no tienes suficiente dinero.')
 	// 	return
@@ -176,14 +184,14 @@ function buyDailyCard(item) {
 
 	// updateUI()
 	// renderDailyShop()
-	console.log('Comprando carta:', item.cardData.name, 'por $' + item.finalPrice.toFixed(2))
+	//console.log('Comprando carta:', item.cardData.name, 'por $' + item.finalPrice.toFixed(2))
 
-	const cartaParaCarrito = {
-		...item.cardData,
-		discountedPrice: item.finalPrice,
-	}
+	// const cartaParaCarrito = {
+	// 	...item.cardData,
+	// 	discountedPrice: item.finalPrice,
+	// }
 
-	agregarAlCarrito(cartaParaCarrito, true)
+	// agregarAlCarrito(cartaParaCarrito, true)
 }
 
 function rerollDailyShop() {

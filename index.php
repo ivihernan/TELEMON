@@ -4,46 +4,61 @@ require_once("conexion.php");
 
 $inventarioUsuario = [];
 
+//Para probar que veo en cada momento
+$debugLogs = [];
+$debugLogs[] = "1.Sesion iniciarda. ID en sesion: " . ($_SESSION["usuario"]["id"] ?? "Ninguno usuario logueado");
+
+
+//Recojo el saldo del usuario
 if (isset($_SESSION["usuario"]["id"])) {
   $id = $_SESSION["usuario"]["id"];
   $stmt_saldo = mysqli_prepare($db, "SELECT saldo FROM usuarios where id = ?");
 
-  mysqli_stmt_bind_param($stmt_saldo, "d", $id);
+  mysqli_stmt_bind_param($stmt_saldo, "i", $id);
   mysqli_stmt_execute($stmt_saldo);
 
   $res_saldo = mysqli_stmt_get_result($stmt_saldo);
 
   if ($fila = mysqli_fetch_assoc($res_saldo)) {
     $_SESSION["usuario"]["saldo"] = $fila["saldo"];
+    $debugLogs[] = "2. Saldo recuperado en BD: $" . $fila["saldo"];
   }
   mysqli_stmt_close($stmt_saldo);
 
-  //Cartas del inventario
-  $sql_inv = "SELECT c.id, c.nombre AS name, c.rareza AS rarity, c.precio_base AS basePrice, c.imagen_url AS image, c.tipo AS type, i.cantidad 
-              FROM inventario i 
-              INNER JOIN cartas c ON i.carta_id = c.id 
-              WHERE i.usuario_id = ?";
-  $stmt_inv = mysqli_prepare($db, $sql_inv);
+  //Ahora voy a recoger sus cartas
+  $sql_inventario = "SELECT c.id, c.nombre AS name, c.rareza AS rarity, c.precio_base AS basePrice, c.imagen_url AS image, c.tipo AS type, i.cantidad
+  FROM inventario i
+  INNER JOIN cartas c ON i.carta_id = c.id
+  WHERE i.usuario_id = ?";
 
-  if ($stmt_inv) {
-    mysqli_stmt_bind_param($stmt_inv, "i", $id);
-    mysqli_stmt_execute($stmt_inv);
-    $res_inv = mysqli_stmt_get_result($stmt_inv);
+  $stmt_inventario = mysqli_prepare($db, $sql_inventario);
 
-    while ($carta = mysqli_fetch_assoc($res_inv)) {
+  if ($stmt_inventario) {
+    mysqli_stmt_bind_param($stmt_inventario, "i", $id);
+    mysqli_stmt_execute($stmt_inventario);
+
+    $res_inventario = mysqli_stmt_get_result($stmt_inventario);
+
+    //Para depurar yo estas dos lineas
+    $filasEncontradas = mysqli_num_rows($res_inventario);
+    $debugLogs[] = "3. Consulta inventario ejecutada. Filas distintas encontradas en BD: " . $filasEncontradas;
+
+    while ($carta = mysqli_fetch_assoc($res_inventario)) {
       $carta["basePrice"] = floatval($carta["basePrice"]);
       $cantidad = intval($carta["cantidad"]);
+      $debugLogs[] = "   -> Fila BD: {$carta['name']} (ID: {$carta['id']}) | Cantidad: $cantidad | Precio base: \${$carta['basePrice']}";
       unset($carta["cantidad"]);
 
-      // Añadimos tantas copias como cantidad tenga el usuario
       for ($k = 0; $k < $cantidad; $k++) {
         $inventarioUsuario[] = $carta;
       }
     }
-    mysqli_stmt_close($stmt_inv);
+    $debugLogs[] = "4. Total de cartas individuales expandidas en \$inventarioUsuario: " . count($inventarioUsuario);
+    mysqli_stmt_close($stmt_inventario);
   }
 }
 ?>
+
 
 <!doctype html>
 <html lang="en">
@@ -541,7 +556,7 @@ if (isset($_SESSION["usuario"]["id"])) {
   <script src="https://cdn.jsdelivr.net/npm/atropos@2/atropos.min.js"></script>
 
   <script>
-    const INITIAL_INVENTORY = <?php echo json_encode($inventarioUsuario); ?>;
+    const INITIAL_INVENTORY = <?php echo json_encode($inventarioUsuario); ?>
   </script>
 
   <script src="js/index.js"></script>

@@ -519,35 +519,35 @@ if (isset($_SESSION["usuario"]["id"])) {
 
         <div class="payment-forms">
           <!-- Criptomonedas -->
-          <div class="payment-section active" id="crypto-form">
+          <form class="payment-section active" id="crypto-form" method="POST" action="ingresar_dinero.php">
             <h3>Pagar con Criptomonedas</h3>
             <select id="crypto-type">
               <option value="btc">Bitcoin (BTC)</option>
               <option value="eth">Ethereum (ETH)</option>
               <option value="usdt">Tether (USDT)</option>
-              <option value="usdt">XRP (Ripple)</option>
-              <option value="usdt">Cardano (ADA)</option>
-              <option value="usdt">Dogecoin(DOGE)</option>
+              <option value="xrp">XRP (Ripple)</option>
+              <option value="ada">Cardano (ADA)</option>
+              <option value="doge">Dogecoin(DOGE)</option>
             </select>
-            <input type="number" class="amount-input" placeholder="Cantidad ($1 - $100)" min="1" max="100" />
-            <button class="btn-confirm-payment">Ingresar Fondos</button>
-          </div>
+            <input type="number" name="cantidad" class="amount-input" placeholder="Cantidad ($1 - $100)" min="1" max="100" step="1" required />
+            <button type="submit" class="btn-confirm-payment">Ingresar Fondos</button>
+          </form>
 
           <!-- PayPal -->
-          <div class="payment-section hidden" id="paypal-form">
+          <form class="payment-section hidden" id="paypal-form" method="POST" action="ingresar_dinero.php">
             <h3>Pagar con PayPal</h3>
-            <input type="email" placeholder="Correo electrónico de PayPal" />
-            <input type="number" class="amount-input" placeholder="Cantidad ($1 - $100)" min="1" max="100" />
-            <button class="btn-confirm-payment">Ingresar Fondos</button>
-          </div>
+            <input type="email" name="paypal_email" placeholder="Correo electrónico de PayPal" />
+            <input type="number" name="cantidad" class="amount-input" placeholder="Cantidad ($1 - $100)" min="1" max="100" />
+            <button type="submit" class="btn-confirm-payment">Ingresar Fondos</button>
+          </form>
 
           <!-- Robux -->
-          <div class="payment-section hidden" id="robux-form">
+          <form class="payment-section hidden" id="robux-form" method="POST" action="ingresar_dinero.php">
             <h3>Pagar con Robux</h3>
-            <input type="text" placeholder="Usuario de Roblox" />
-            <input type="number" class="amount-input" placeholder="Cantidad ($1 - $100)" min="1" max="100" />
-            <button class="btn-confirm-payment">Ingresar Fondos</button>
-          </div>
+            <input type="text" name="roblox_user" placeholder="Usuario de Roblox" />
+            <input type="number" name="cantidad" class="amount-input" placeholder="Cantidad ($1 - $100)" min="1" max="100" step="0.01" required />
+            <button type="submit" class="btn-confirm-payment">Ingresar Fondos</button>
+            </f>
         </div>
       </div>
     </div>

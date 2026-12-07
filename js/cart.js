@@ -26,16 +26,30 @@ modalCarrito?.addEventListener('click', e => {
 // Sincroniza cualquier acción del carrito con $_SESSION['carrito'] en PHP
 async function sincronizarCarritoPHP(payload = {accion: 'obtener'}) {
 	try {
+		//PARA MI
+		inspeccionarPaquete(`ENVÍO JS -> carrito.php (${payload.accion})`, payload)
+
 		const res = await fetch('carrito.php', {
 			method: 'POST',
 			headers: {'Content-Type': 'application/json'},
 			body: JSON.stringify(payload),
 		})
 		const data = await res.json()
+
+		//PARA MI
+		inspeccionarPaquete(`RESPUESTA carrito.php -> JS (${payload.accion})`, data)
+
 		if (data.status === 'ok') {
 			cart = data.carrito
+
+			//PARA MI
+			console.log('🛒 Estado actual de cart en JS:')
+			console.table(cart)
+
 			actualizarContadorCarrito()
 			renderCart()
+		} else if (payload.accion !== 'obtener') {
+			alert(data.mensaje)
 		}
 	} catch (error) {
 		console.error('Error sincronizando carrito con PHP:', error)
@@ -121,8 +135,14 @@ async function comprarCarrito() {
 	}
 
 	try {
+		//PARA MI
+		console.log('💳 Iniciando compra. Carrito antes de enviar:', structuredClone(cart))
+
 		const res = await fetch('inventario.php', {method: 'POST'})
 		const data = await res.json()
+
+		//PARA MI
+		inspeccionarPaquete('RESPUESTA inventario.php -> JS (Compra)', data)
 
 		if (data.status === 'ok') {
 			player.money = parseFloat(data.nuevoSaldo)
@@ -139,6 +159,10 @@ async function comprarCarrito() {
 					})
 				}
 			})
+
+			//PARA MI
+			console.log('🎒 Inventario actualizado en JS (total cartas:', player.inventory.length, '):')
+			console.table(player.inventory)
 
 			cart = []
 			actualizarContadorCarrito()
@@ -169,3 +193,26 @@ document.getElementById('btn-checkout-cart')?.addEventListener('click', comprarC
 document.addEventListener('DOMContentLoaded', () => {
 	sincronizarCarritoPHP({accion: 'obtener'})
 })
+
+//Esta funcion es para mi para ver que tengo en cada parte
+function inspeccionarPaquete(etiqueta, datos) {
+	console.group(`📦 ${etiqueta}`)
+	console.log('1️⃣ JSON en texto plano (como viaja por red):', JSON.stringify(datos))
+	console.log('2️⃣ Objeto/Array desplegable:', datos)
+
+	// Si es un array o un objeto con propiedades, mostramos sus tipos
+	const muestra = Array.isArray(datos) ? datos[0] : datos
+	if (muestra && typeof muestra === 'object') {
+		const tipos = {}
+		for (const clave in muestra) {
+			const val = muestra[clave]
+			tipos[clave] = {
+				valor: val,
+				tipo_JS: Array.isArray(val) ? 'array' : typeof val,
+			}
+		}
+		console.log('3️⃣ Tipos de dato de cada campo:')
+		console.table(tipos)
+	}
+	console.groupEnd()
+}

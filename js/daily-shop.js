@@ -166,6 +166,10 @@ function renderDailyShop() {
 
 function buyDailyCard(item) {
 	//Tengo que cambiar el codigo para que cuando compre aparezca en el carrito y no lo compremos directamente
+	if (player.money < item.finalPrice) {
+		alert('No puedes comprar esta carta, no tienes suficiente dinero.')
+		return
+	}
 
 	const cartaCarrito = {
 		...item.cardData,

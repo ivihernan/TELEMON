@@ -28,7 +28,7 @@ switch ($accion) {
           "type" => $carta["type"] ?? "Incoloro",
           "basePrice" => floatval($carta["basePrice"] ?? $precioFinal),
           "price" => $precioFinal,
-          "cantidad" => 1
+          "cantidad" => 1,
         ];
       }
     }
@@ -58,5 +58,12 @@ switch ($accion) {
 // Devolvemos siempre el carrito actualizado desde $_SESSION
 echo json_encode([
   "status" => "ok",
-  "carrito" => array_values($_SESSION["carrito"])
+  "carrito" => array_values($_SESSION["carrito"]),
+  //Esto es para mi
+  "debug" => [
+    "accion_ejecutada" => $accion,
+    "json_crudo_recibido" => $input,
+    "session_carrito_crudo" => $_SESSION["carrito"],
+    "total_tipos_carta" => count($_SESSION["carrito"])
+  ]
 ]);

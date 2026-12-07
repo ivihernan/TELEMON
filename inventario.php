@@ -40,21 +40,21 @@ if ($saldoActual < $totalCompra) {
 
 mysqli_begin_transaction($db);
 
-// 1. Tabla en plural: usuarios
+// usuarios
 $nuevoSaldo = $saldoActual - $totalCompra;
 $stmtUpdSaldo = mysqli_prepare($db, "UPDATE usuarios SET saldo = ? WHERE id = ?");
 mysqli_stmt_bind_param($stmtUpdSaldo, "di", $nuevoSaldo, $usuarioId);
 $okSaldo = mysqli_stmt_execute($stmtUpdSaldo);
 mysqli_stmt_close($stmtUpdSaldo);
 
-// 2. Tabla en plural: pedidos
+//pedidos
 $stmtPedido = mysqli_prepare($db, "INSERT INTO pedidos (usuario_id, total) VALUES (?, ?)");
 mysqli_stmt_bind_param($stmtPedido, "id", $usuarioId, $totalCompra);
 $okPedido = mysqli_stmt_execute($stmtPedido);
 $pedidoId = mysqli_insert_id($db);
 mysqli_stmt_close($stmtPedido);
 
-// 3. Líneas en detalle_pedidos e inventario
+//detalle_pedidos e inventario
 $stmtDetalle = mysqli_prepare($db, "INSERT INTO detalle_pedidos (pedido_id, carta_id, cantidad, precio_unitario) VALUES (?, ?, ?, ?)");
 $stmtInv = mysqli_prepare($db, "INSERT INTO inventario (usuario_id, carta_id, cantidad) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE cantidad = cantidad + VALUES(cantidad)");
 
@@ -76,7 +76,7 @@ foreach ($items as $item) {
 mysqli_stmt_close($stmtDetalle);
 mysqli_stmt_close($stmtInv);
 
-// 4. Confirmar o deshacer la transacción y responder en JSON
+//confirmar o deshacer la transacción y responder en JSON
 if ($okSaldo && $okPedido && $okLineas) {
   mysqli_commit($db);
   $_SESSION["usuario"]["saldo"] = $nuevoSaldo;
@@ -91,7 +91,16 @@ if ($okSaldo && $okPedido && $okLineas) {
   mysqli_rollback($db);
   echo json_encode([
     "status" => "error",
-    "mensaje" => "Error al hacer el pedido en la base de datos: " . mysqli_error($db)
+    "mensaje" => "Error al hacer el pedido en la base de datos: " . mysqli_error($db),
+    //Tambien es para mi
+    "debug" => [
+      "pedido_id_generado" => $pedidoId,
+      "usuario_id" => $usuarioId,
+      "saldo_anterior" => $saldoActual,
+      "total_descontado" => $totalCompra,
+      "saldo_nuevo" => $nuevoSaldo,
+      "items_comprados" => array_values($items)
+    ]
   ]);
 }
 

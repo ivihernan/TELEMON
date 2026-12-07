@@ -556,7 +556,14 @@ if (isset($_SESSION["usuario"]["id"])) {
   <script src="https://cdn.jsdelivr.net/npm/atropos@2/atropos.min.js"></script>
 
   <script>
-    const INITIAL_INVENTORY = <?php echo json_encode($inventarioUsuario); ?>
+    const INITIAL_INVENTORY = <?php echo json_encode($inventarioUsuario); ?>;
+    const DEBUG_LOGS = <?php echo json_encode($debugLogs); ?>;
+
+    console.group("🛠️ TRAZA PHP -> JS (Carga de index.php)");
+    DEBUG_LOGS.forEach(linea => console.log(linea));
+    console.log("📦 Array completo INITIAL_INVENTORY:", INITIAL_INVENTORY);
+    console.table(INITIAL_INVENTORY);
+    console.groupEnd();
   </script>
 
   <script src="js/index.js"></script>

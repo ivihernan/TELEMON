@@ -154,39 +154,99 @@ function updateSwipeValues() {
 	document.getElementById('risk-level-text').textContent = labels[riskLevel - 1]
 }
 
-function playSwipe() {
+// function playSwipe() {
+// 	const btn = document.getElementById('btn-play-swipe')
+// 	btn.disabled = true
+// 	const slot = document.getElementById('swipe-input-slot')
+
+// 	const idx = player.inventory.findIndex(c => c === swipeInputCard)
+// 	if (idx > -1) player.inventory.splice(idx, 1)
+
+// 	const roll = Math.random()
+// 	const win = roll > 0.5 // Siempre 50/50 exacto
+
+// 	slot.style.transition = 'all 0.8s ease-in-out'
+// 	if (win) slot.classList.add('swipe-anim-right')
+// 	else slot.classList.add('swipe-anim-left')
+
+// 	setTimeout(() => {
+// 		if (win) {
+// 			const winVal = parseFloat(document.getElementById('swipe-win-val').textContent)
+// 			alert(`¡SWIPE EXITOSO! Ganaste el equivalente a $${winVal.toFixed(2)}.`)
+// 			player.money += winVal
+// 		} else {
+// 			const loseVal = parseFloat(document.getElementById('swipe-lose-val').textContent)
+// 			alert(`Swipe Fallido... Cashback es $${loseVal.toFixed(2)}.`)
+// 			player.money += loseVal
+// 		}
+
+// 		swipeInputCard = null
+// 		slot.classList.remove('swipe-anim-left', 'swipe-anim-right')
+// 		slot.innerHTML = '<span class="plus-icon">+</span><p>Añade tu carta</p>'
+// 		slot.style.borderStyle = 'dashed'
+// 		if (typeof updateUI === 'function') updateUI()
+// 		updateSwipeValues()
+// 	}, 800)
+// }
+
+async function playSwipe() {
+	if (!swipeInputCard) return
 	const btn = document.getElementById('btn-play-swipe')
 	btn.disabled = true
 	const slot = document.getElementById('swipe-input-slot')
+	const riskLevel = parseInt(document.getElementById('swipe-risk-slider').value)
+	const cartaApostada = swipeInputCard
 
-	const idx = player.inventory.findIndex(c => c === swipeInputCard)
-	if (idx > -1) player.inventory.splice(idx, 1)
+	try {
+		const res = await fetch('upgrade_jugar.php', {
+			method: 'POST',
+			headers: {'Content-Type': 'application/json'},
+			body: JSON.stringify({
+				juego: 'swipe',
+				cartaId: cartaApostada.id,
+				riskLevel: riskLevel,
+			}),
+		})
 
-	const roll = Math.random()
-	const win = roll > 0.5 // Siempre 50/50 exacto
+		const data = await res.json()
 
-	slot.style.transition = 'all 0.8s ease-in-out'
-	if (win) slot.classList.add('swipe-anim-right')
-	else slot.classList.add('swipe-anim-left')
-
-	setTimeout(() => {
-		if (win) {
-			const winVal = parseFloat(document.getElementById('swipe-win-val').textContent)
-			alert(`¡SWIPE EXITOSO! Ganaste el equivalente a $${winVal.toFixed(2)}.`)
-			player.money += winVal
-		} else {
-			const loseVal = parseFloat(document.getElementById('swipe-lose-val').textContent)
-			alert(`Swipe Fallido... Cashback es $${loseVal.toFixed(2)}.`)
-			player.money += loseVal
+		if (data.status !== 'ok') {
+			alert(data.mensaje)
+			btn.disabled = false
+			return
 		}
 
-		swipeInputCard = null
-		slot.classList.remove('swipe-anim-left', 'swipe-anim-right')
-		slot.innerHTML = '<span class="plus-icon">+</span><p>Añade tu carta</p>'
-		slot.style.borderStyle = 'dashed'
-		if (typeof updateUI === 'function') updateUI()
-		updateSwipeValues()
-	}, 800)
+		// Quitamos la carta apostada del inventario en JS
+		const idx = player.inventory.findIndex(c => c === cartaApostada)
+		if (idx > -1) player.inventory.splice(idx, 1)
+
+		slot.style.transition = 'all 0.8s ease-in-out'
+		if (data.win) slot.classList.add('swipe-anim-right')
+		else slot.classList.add('swipe-anim-left')
+
+		setTimeout(() => {
+			player.money = parseFloat(data.nuevoSaldo)
+
+			if (data.win) {
+				alert(`¡SWIPE EXITOSO! Ganaste $${parseFloat(data.premioDinero).toFixed(2)}.`)
+			} else {
+				alert(`Swipe Fallido... Cashback de $${parseFloat(data.premioDinero).toFixed(2)}.`)
+			}
+
+			swipeInputCard = null
+			slot.classList.remove('swipe-anim-left', 'swipe-anim-right')
+			slot.innerHTML = '<span class="plus-icon">+</span><p>Añade tu carta</p>'
+			slot.style.borderStyle = 'dashed'
+
+			if (typeof updateUI === 'function') updateUI()
+			if (typeof renderPlayerCollection === 'function') renderPlayerCollection()
+			updateSwipeValues()
+		}, 800)
+	} catch (error) {
+		console.error('Error en Swipe:', error)
+		alert('Error de conexión al jugar Swipe.')
+		btn.disabled = false
+	}
 }
 
 //Segundo minijuego, que es un contrato
@@ -216,48 +276,99 @@ function checkContratoStatus() {
 	btn.disabled = !ready
 }
 
-function playContrato() {
+// function playContrato() {
+// 	const btn = document.getElementById('btn-play-contrato')
+// 	btn.disabled = true
+
+// 	contratoCards.forEach(card => {
+// 		const idx = player.inventory.findIndex(c => c === card)
+// 		if (idx > -1) player.inventory.splice(idx, 1)
+// 	})
+
+// 	const totalValue = parseFloat(document.getElementById('contrato-total-val').textContent)
+
+// 	let multiplier = 0.8
+// 	const roll = Math.random()
+// 	if (roll > 0.95)
+// 		multiplier = 5.0 // 5% Jackpot
+// 	else if (roll > 0.7) multiplier = 1.5 // 25% Victoria estándar
+
+// 	const rewardValue = totalValue * multiplier
+
+// 	let allCards = []
+// 	allSetsData.forEach(set => {
+// 		if (set.cards) allCards = allCards.concat(set.cards)
+// 	})
+
+// 	if (allCards.length === 0) {
+// 		alert(`Fusión Completa. Obtuviste $${rewardValue.toFixed(2)}`)
+// 		player.money += rewardValue
+// 	} else {
+// 		const randomReward = allCards[Math.floor(Math.random() * allCards.length)]
+// 		let clonedReward = JSON.parse(JSON.stringify(randomReward))
+// 		clonedReward.basePrice = rewardValue
+// 		clonedReward.id = 'fusion_' + Math.random().toString(36).substr(2, 9)
+
+// 		player.inventory.push(clonedReward)
+
+// 		let msg = multiplier === 5.0 ? '¡JACKPOT EXTREMO! ' : multiplier === 1.5 ? '¡Mejora Exitosa! ' : 'Fusión completada. '
+// 		alert(`${msg}Has obtenido a ${clonedReward.name} valorada en $${rewardValue.toFixed(2)}.`)
+// 	}
+
+// 	if (typeof updateUI === 'function') updateUI()
+
+// 	contratoCards = [null, null, null, null, null]
+// 	initContratoSlots()
+// 	checkContratoStatus()
+// }
+
+async function playContrato() {
 	const btn = document.getElementById('btn-play-contrato')
 	btn.disabled = true
 
-	contratoCards.forEach(card => {
-		const idx = player.inventory.findIndex(c => c === card)
-		if (idx > -1) player.inventory.splice(idx, 1)
-	})
+	const cartasSacrificadas = [...contratoCards]
+	const idsSacrificados = cartasSacrificadas.map(c => c.id)
 
-	const totalValue = parseFloat(document.getElementById('contrato-total-val').textContent)
+	try {
+		const res = await fetch('upgrade_jugar.php', {
+			method: 'POST',
+			headers: {'Content-Type': 'application/json'},
+			body: JSON.stringify({
+				juego: 'contrato',
+				cartasIds: idsSacrificados,
+			}),
+		})
 
-	let multiplier = 0.8
-	const roll = Math.random()
-	if (roll > 0.95)
-		multiplier = 5.0 // 5% Jackpot
-	else if (roll > 0.7) multiplier = 1.5 // 25% Victoria estándar
+		const data = await res.json()
 
-	const rewardValue = totalValue * multiplier
+		if (data.status !== 'ok') {
+			alert(data.mensaje)
+			btn.disabled = false
+			return
+		}
 
-	let allCards = []
-	allSetsData.forEach(set => {
-		if (set.cards) allCards = allCards.concat(set.cards)
-	})
+		// 1. Quitamos las 5 cartas sacrificadas de player.inventory
+		cartasSacrificadas.forEach(card => {
+			const idx = player.inventory.findIndex(c => c === card)
+			if (idx > -1) player.inventory.splice(idx, 1)
+		})
 
-	if (allCards.length === 0) {
-		alert(`Fusión Completa. Obtuviste $${rewardValue.toFixed(2)}`)
-		player.money += rewardValue
-	} else {
-		const randomReward = allCards[Math.floor(Math.random() * allCards.length)]
-		let clonedReward = JSON.parse(JSON.stringify(randomReward))
-		clonedReward.basePrice = rewardValue
-		clonedReward.id = 'fusion_' + Math.random().toString(36).substr(2, 9)
+		// 2. Añadimos la carta real ganada desde MySQL (así sube el valor de Inventario)
+		const nuevaCarta = data.cartaGanada
+		player.inventory.push(nuevaCarta)
 
-		player.inventory.push(clonedReward)
+		let msg = data.multiplier === 5.0 ? '¡JACKPOT EXTREMO! ' : data.multiplier === 1.5 ? '¡Mejora Exitosa! ' : 'Fusión completada. '
+		alert(`${msg}Has obtenido a ${nuevaCarta.name} valorada en $${nuevaCarta.basePrice.toFixed(2)}.`)
 
-		let msg = multiplier === 5.0 ? '¡JACKPOT EXTREMO! ' : multiplier === 1.5 ? '¡Mejora Exitosa! ' : 'Fusión completada. '
-		alert(`${msg}Has obtenido a ${clonedReward.name} valorada en $${rewardValue.toFixed(2)}.`)
+		if (typeof updateUI === 'function') updateUI()
+		if (typeof renderPlayerCollection === 'function') renderPlayerCollection()
+
+		contratoCards = [null, null, null, null, null]
+		initContratoSlots()
+		checkContratoStatus()
+	} catch (error) {
+		console.error('Error en Contrato:', error)
+		alert('Error de conexión al realizar el contrato.')
+		btn.disabled = false
 	}
-
-	if (typeof updateUI === 'function') updateUI()
-
-	contratoCards = [null, null, null, null, null]
-	initContratoSlots()
-	checkContratoStatus()
 }
